@@ -6,6 +6,12 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.ternakku.ui1.screens.HewanDetailScreen
+import com.example.ternakku.ui1.screens.HewanFormScreen
+import com.example.ternakku.ui1.screens.HewanListScreen
+import com.example.ternakku.ui1.screens.LoginScreen
+import com.example.ternakku.ui1.viewmodel.AuthViewModel
+import com.example.ternakku.ui1.viewmodel.HewanViewModel
 
 @Composable
 fun AppNavGraph(
