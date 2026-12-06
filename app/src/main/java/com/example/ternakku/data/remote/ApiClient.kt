@@ -35,7 +35,7 @@ class AuthInterceptor(
 }
 
 object ApiClient {
-    private const val BASE_URL = "http://10.0.2.2:3000/api/v1/"
+    private const val BASE_URL = "http://localhost:3000/api/v1/"
 
     fun createService(
         tokenManager: TokenManager,
