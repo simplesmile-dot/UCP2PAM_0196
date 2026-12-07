@@ -9,23 +9,25 @@ import com.example.ternakku.data.remote.ApiClient
 import com.example.ternakku.data.repository.AuthRepository
 import com.example.ternakku.data.repository.HewanRepository
 import com.example.ternakku.ui.theme.TernakKUTheme
-import com.example.ternakku.ui1.AppNavGraph
-import com.example.ternakku.ui1.AppRoute
-import com.example.ternakku.ui1.AuthViewModel
-import com.example.ternakku.ui1.HewanViewModel
+import com.example.ternakku.ui1.navigation.AppNavGraph
+import com.example.ternakku.ui1.navigation.AppRoute
+import com.example.ternakku.ui1.viewmodel.AuthViewModel
+import com.example.ternakku.ui1.viewmodel.HewanViewModel
 
 class MainActivity : ComponentActivity() {
+
+    private var authViewModelRef: AuthViewModel? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         val tokenManager = TokenManager(applicationContext)
-        lateinit var authViewModel: AuthViewModel
 
         val apiService = ApiClient.createService(
             tokenManager = tokenManager,
             onUnauthorized = {
-                if (::authViewModel.isInitialized) {
-                    authViewModel.onUnauthorized()
+                runOnUiThread {
+                    authViewModelRef?.onUnauthorized()
                 }
             }
         )
@@ -35,7 +37,9 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             TernakKUTheme {
-                authViewModel = remember { AuthViewModel(authRepository) }
+                val authViewModel = remember { AuthViewModel(authRepository) }
+                authViewModelRef = authViewModel
+
                 val hewanViewModel = remember { HewanViewModel(hewanRepository) }
                 val startDestination = if (authRepository.hasToken()) {
                     AppRoute.HewanList.route

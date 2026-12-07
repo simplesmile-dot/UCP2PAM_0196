@@ -8,7 +8,7 @@ import retrofit2.Response
 class HewanRepository(private val apiService: TernakApiService) {
 
     suspend fun getAllHewan(): Result<List<HewanDto>> {
-        return safeCall { apiService.getAllHewan() }.mapCatching { it.data }
+        return safeCall { apiService.getAllHewan() }.mapCatching { it.data ?: emptyList() }
     }
 
     suspend fun getHewanById(id: String): Result<HewanDto> {

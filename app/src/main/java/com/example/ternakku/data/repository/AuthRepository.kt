@@ -3,6 +3,7 @@ package com.example.ternakku.data.repository
 import com.example.ternakku.data.local.TokenManager
 import com.example.ternakku.data.model.AuthResponse
 import com.example.ternakku.data.model.LoginRequest
+import com.example.ternakku.data.model.RegisterRequest
 import com.example.ternakku.data.remote.TernakApiService
 import retrofit2.Response
 
@@ -10,6 +11,30 @@ class AuthRepository(
     private val apiService: TernakApiService,
     private val tokenManager: TokenManager
 ) {
+    suspend fun register(username: String, email: String, password: String): Result<AuthResponse> {
+        return try {
+            val response: Response<AuthResponse> = apiService.register(
+                RegisterRequest(
+                    username = username.trim(),
+                    email = email.trim(),
+                    password = password
+                )
+            )
+            val body = response.body()
+            if (response.isSuccessful && body != null) {
+                Result.success(body)
+            } else {
+                val msg = when (response.code()) {
+                    400 -> body?.message ?: "Data registrasi tidak valid atau email sudah terdaftar"
+                    else -> body?.message ?: "Gagal mendaftar (kode ${response.code()})"
+                }
+                Result.failure(Exception(msg))
+            }
+        } catch (e: Exception) {
+            Result.failure(Exception(e.localizedMessage ?: "Gagal terhubung ke server"))
+        }
+    }
+
     suspend fun login(email: String, password: String): Result<AuthResponse> {
         return try {
             val response: Response<AuthResponse> = apiService.login(

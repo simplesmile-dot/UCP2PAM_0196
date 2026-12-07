@@ -7,11 +7,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -29,7 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.example.ternakku.data.model.HewanRequest
+import com.example.ternakku.ui1.viewmodel.HewanViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -39,130 +47,169 @@ fun HewanFormScreen(
     onBackClick: () -> Unit
 ) {
     val uiState by hewanViewModel.uiState.collectAsState()
-    val isEdit = !hewanId.isNullOrBlank()
+    val isEditMode = hewanId != null
+    val existingItem = remember(hewanId, uiState.items) {
+        uiState.items.find { it.id == hewanId }
+    }
+
+    val statusOptions = remember { listOf("tersedia", "terjual", "karantina") }
 
     var nama by remember { mutableStateOf("") }
     var jenis by remember { mutableStateOf("") }
-    var jumlahText by remember { mutableStateOf("") }
-    var hargaText by remember { mutableStateOf("") }
-    var status by remember { mutableStateOf("Tersedia") }
-    var deskripsi by remember { mutableStateOf("") }
-    var localError by remember { mutableStateOf<String?>(null) }
+    var tanggalLahir by remember { mutableStateOf("") }
+    var harga by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf(statusOptions.first()) }
+    var statusExpanded by remember { mutableStateOf(false) }
 
-    LaunchedEffect(hewanId) {
-        if (isEdit && hewanId != null) {
-            hewanViewModel.loadHewanById(hewanId)
+    LaunchedEffect(existingItem) {
+        if (existingItem != null) {
+            nama = existingItem.nama.orEmpty()
+            jenis = existingItem.jenis.orEmpty()
+            tanggalLahir = existingItem.tanggalLahir.orEmpty()
+            harga = existingItem.harga?.toLong()?.toString().orEmpty()
+            val currentStatus = existingItem.status?.trim()?.lowercase()
+            if (!currentStatus.isNullOrBlank()) {
+                status = if (currentStatus in statusOptions) currentStatus else existingItem.status.orEmpty()
+            }
         }
     }
 
-    LaunchedEffect(uiState.selectedHewan, isEdit) {
-        val existing = uiState.selectedHewan
-        if (isEdit && existing != null && existing.id == hewanId) {
-            nama = existing.nama
-            jenis = existing.jenis
-            jumlahText = existing.jumlah.toString()
-            hargaText = existing.harga.toLong().toString()
-            status = existing.status.ifBlank { "Tersedia" }
-            deskripsi = existing.deskripsi.orEmpty()
+    LaunchedEffect(uiState.actionSuccessMessage) {
+        if (uiState.actionSuccessMessage != null) {
+            hewanViewModel.clearMessages()
+            onBackClick()
         }
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (isEdit) "Edit Hewan" else "Tambah Hewan") },
+                title = { Text(if (isEditMode) "Edit Hewan" else "Tambah Hewan") },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Kembali"
+                        )
                     }
                 }
             )
         }
-    ) { padding ->
+    ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(paddingValues)
+                .padding(16.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             OutlinedTextField(
                 value = nama,
-                onValueChange = { nama = it; localError = null },
+                onValueChange = {
+                    nama = it
+                    if (uiState.errorMessage != null) hewanViewModel.clearMessages()
+                },
                 label = { Text("Nama Hewan") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
+
             OutlinedTextField(
                 value = jenis,
-                onValueChange = { jenis = it; localError = null },
+                onValueChange = {
+                    jenis = it
+                    if (uiState.errorMessage != null) hewanViewModel.clearMessages()
+                },
                 label = { Text("Jenis (misal: Sapi, Kambing)") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
+
             OutlinedTextField(
-                value = jumlahText,
-                onValueChange = { jumlahText = it; localError = null },
-                label = { Text("Jumlah") },
+                value = tanggalLahir,
+                onValueChange = { tanggalLahir = it },
+                label = { Text("Tanggal Lahir (YYYY-MM-DD, opsional)") },
+                placeholder = { Text("2025-01-15") },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth()
             )
+
             OutlinedTextField(
-                value = hargaText,
-                onValueChange = { hargaText = it; localError = null },
+                value = harga,
+                onValueChange = {
+                    harga = it.filter { ch -> ch.isDigit() || ch == '.' }
+                    if (uiState.errorMessage != null) hewanViewModel.clearMessages()
+                },
                 label = { Text("Harga") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth()
             )
-            OutlinedTextField(
-                value = status,
-                onValueChange = { status = it },
-                label = { Text("Status") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = deskripsi,
-                onValueChange = { deskripsi = it },
-                label = { Text("Deskripsi (Opsional)") },
-                modifier = Modifier.fillMaxWidth()
-            )
 
-            val errorText = localError ?: uiState.errorMessage
-            if (errorText != null) {
+            ExposedDropdownMenuBox(
+                expanded = statusExpanded,
+                onExpandedChange = { statusExpanded = !statusExpanded },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                OutlinedTextField(
+                    value = status,
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Status") },
+                    trailingIcon = {
+                        ExposedDropdownMenuDefaults.TrailingIcon(expanded = statusExpanded)
+                    },
+                    modifier = Modifier
+                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true)
+                        .fillMaxWidth()
+                )
+
+                ExposedDropdownMenu(
+                    expanded = statusExpanded,
+                    onDismissRequest = { statusExpanded = false }
+                ) {
+                    statusOptions.forEach { option ->
+                        DropdownMenuItem(
+                            text = { Text(option) },
+                            onClick = {
+                                status = option
+                                statusExpanded = false
+                            }
+                        )
+                    }
+                }
+            }
+
+            if (uiState.errorMessage != null) {
                 Text(
-                    text = errorText,
+                    text = uiState.errorMessage ?: "",
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall
                 )
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(4.dp))
 
             Button(
                 onClick = {
-                    val jumlah = jumlahText.toIntOrNull()
-                    val harga = hargaText.toDoubleOrNull()
-                    if (nama.isBlank() || jenis.isBlank() || jumlah == null || harga == null) {
-                        localError = "Nama, jenis, jumlah, dan harga wajib diisi dengan benar"
-                        return@Button
-                    }
-
-                    val payload = HewanRequest(
-                        nama = nama.trim(),
-                        jenis = jenis.trim(),
-                        jumlah = jumlah,
-                        harga = harga,
-                        status = status.trim().ifBlank { "Tersedia" },
-                        deskripsi = deskripsi.trim().ifBlank { null }
-                    )
-
-                    if (isEdit && hewanId != null) {
-                        hewanViewModel.updateHewan(hewanId, payload, onSuccess = onBackClick)
+                    if (isEditMode) {
+                        hewanViewModel.updateHewan(
+                            id = hewanId,
+                            nama = nama,
+                            jenis = jenis,
+                            tanggalLahir = tanggalLahir,
+                            hargaText = harga,
+                            status = status
+                        )
                     } else {
-                        hewanViewModel.createHewan(payload, onSuccess = onBackClick)
+                        hewanViewModel.createHewan(
+                            nama = nama,
+                            jenis = jenis,
+                            tanggalLahir = tanggalLahir,
+                            hargaText = harga,
+                            status = status
+                        )
                     }
                 },
                 enabled = !uiState.isLoading,
@@ -170,7 +217,14 @@ fun HewanFormScreen(
                     .fillMaxWidth()
                     .height(48.dp)
             ) {
-                Text(if (isEdit) "Simpan Perubahan" else "Simpan Data")
+                if (uiState.isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text(if (isEditMode) "Simpan Perubahan" else "Simpan Hewan")
+                }
             }
         }
     }

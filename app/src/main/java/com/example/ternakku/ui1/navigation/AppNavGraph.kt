@@ -10,6 +10,7 @@ import com.example.ternakku.ui1.screens.HewanDetailScreen
 import com.example.ternakku.ui1.screens.HewanFormScreen
 import com.example.ternakku.ui1.screens.HewanListScreen
 import com.example.ternakku.ui1.screens.LoginScreen
+import com.example.ternakku.ui1.screens.RegisterScreen
 import com.example.ternakku.ui1.viewmodel.AuthViewModel
 import com.example.ternakku.ui1.viewmodel.HewanViewModel
 
@@ -32,6 +33,21 @@ fun AppNavGraph(
                     navController.navigate(AppRoute.HewanList.route) {
                         popUpTo(AppRoute.Login.route) { inclusive = true }
                     }
+                },
+                onNavigateToRegister = {
+                    navController.navigate(AppRoute.Register.route)
+                }
+            )
+        }
+
+        composable(AppRoute.Register.route) {
+            RegisterScreen(
+                authViewModel = authViewModel,
+                onRegisterSuccess = {
+                    navController.popBackStack()
+                },
+                onNavigateToLogin = {
+                    navController.popBackStack()
                 }
             )
         }

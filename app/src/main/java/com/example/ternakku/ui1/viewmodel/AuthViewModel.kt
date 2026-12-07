@@ -12,8 +12,10 @@ import kotlinx.coroutines.launch
 data class AuthUiState(
     val isLoading: Boolean = false,
     val isLoggedIn: Boolean = false,
+    val isRegisterSuccess: Boolean = false,
     val user: UserDto? = null,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val successMessage: String? = null
 )
 
 class AuthViewModel(
@@ -24,6 +26,40 @@ class AuthViewModel(
         AuthUiState(isLoggedIn = authRepository.hasToken())
     )
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
+
+    fun register(username: String, email: String, password: String) {
+        if (username.isBlank() || email.isBlank() || password.isBlank()) {
+            _uiState.value = _uiState.value.copy(
+                errorMessage = "Username, email, dan password wajib diisi"
+            )
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(
+                isLoading = true,
+                errorMessage = null,
+                isRegisterSuccess = false
+            )
+            val result = authRepository.register(username, email, password)
+            result.fold(
+                onSuccess = { response ->
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        isRegisterSuccess = true,
+                        successMessage = response.message ?: "Registrasi berhasil, silakan login"
+                    )
+                },
+                onFailure = { throwable ->
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        isRegisterSuccess = false,
+                        errorMessage = throwable.message ?: "Registrasi gagal"
+                    )
+                }
+            )
+        }
+    }
 
     fun login(email: String, password: String) {
         if (email.isBlank() || password.isBlank()) {
@@ -56,6 +92,13 @@ class AuthViewModel(
         }
     }
 
+    fun resetRegisterState() {
+        _uiState.value = _uiState.value.copy(
+            isRegisterSuccess = false,
+            errorMessage = null
+        )
+    }
+
     fun onUnauthorized() {
         authRepository.logout()
         _uiState.value = AuthUiState(
@@ -77,6 +120,6 @@ class AuthViewModel(
     }
 
     fun clearError() {
-        _uiState.value = _uiState.value.copy(errorMessage = null)
+        _uiState.value = _uiState.value.copy(errorMessage = null, successMessage = null)
     }
 }

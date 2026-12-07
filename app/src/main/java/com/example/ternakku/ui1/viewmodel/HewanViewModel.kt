@@ -70,17 +70,46 @@ class HewanViewModel(
         }
     }
 
-    fun createHewan(request: HewanRequest, onSuccess: () -> Unit = {}) {
+    fun createHewan(
+        nama: String,
+        jenis: String,
+        tanggalLahir: String?,
+        hargaText: String,
+        status: String
+    ) {
+        val harga = hargaText.trim().toDoubleOrNull()
+        if (nama.isBlank() || jenis.isBlank() || harga == null || harga < 0) {
+            _uiState.value = _uiState.value.copy(
+                errorMessage = "Nama, jenis, dan harga valid wajib diisi"
+            )
+            return
+        }
+
+        val cleanTanggal = tanggalLahir?.trim()?.takeIf { it.isNotEmpty() }
+
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
-            hewanRepository.createHewan(request).fold(
+            _uiState.value = _uiState.value.copy(
+                isLoading = true,
+                errorMessage = null,
+                actionSuccessMessage = null
+            )
+            val result = hewanRepository.createHewan(
+                HewanRequest(
+                    nama = nama.trim(),
+                    jenis = jenis.trim(),
+                    tanggalLahir = cleanTanggal,
+                    harga = harga,
+                    status = status.trim()
+                )
+            )
+            result.fold(
                 onSuccess = {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        actionSuccessMessage = "Data hewan berhasil ditambahkan"
+                        actionSuccessMessage = "Data hewan berhasil ditambahkan",
+                        errorMessage = null
                     )
                     loadAllHewan()
-                    onSuccess()
                 },
                 onFailure = { throwable ->
                     _uiState.value = _uiState.value.copy(
@@ -92,17 +121,48 @@ class HewanViewModel(
         }
     }
 
-    fun updateHewan(id: String, request: HewanRequest, onSuccess: () -> Unit = {}) {
+    fun updateHewan(
+        id: String,
+        nama: String,
+        jenis: String,
+        tanggalLahir: String?,
+        hargaText: String,
+        status: String
+    ) {
+        val harga = hargaText.trim().toDoubleOrNull()
+        if (nama.isBlank() || jenis.isBlank() || harga == null || harga < 0) {
+            _uiState.value = _uiState.value.copy(
+                errorMessage = "Nama, jenis, dan harga valid wajib diisi"
+            )
+            return
+        }
+
+        val cleanTanggal = tanggalLahir?.trim()?.takeIf { it.isNotEmpty() }
+
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
-            hewanRepository.updateHewan(id, request).fold(
+            _uiState.value = _uiState.value.copy(
+                isLoading = true,
+                errorMessage = null,
+                actionSuccessMessage = null
+            )
+            val result = hewanRepository.updateHewan(
+                id = id,
+                request = HewanRequest(
+                    nama = nama.trim(),
+                    jenis = jenis.trim(),
+                    tanggalLahir = cleanTanggal,
+                    harga = harga,
+                    status = status.trim()
+                )
+            )
+            result.fold(
                 onSuccess = {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        actionSuccessMessage = "Data hewan berhasil diperbarui"
+                        actionSuccessMessage = "Data hewan berhasil diperbarui",
+                        errorMessage = null
                     )
                     loadAllHewan()
-                    onSuccess()
                 },
                 onFailure = { throwable ->
                     _uiState.value = _uiState.value.copy(
@@ -148,9 +208,9 @@ class HewanViewModel(
         if (query.isBlank()) return source
         val q = query.trim().lowercase()
         return source.filter {
-            it.nama.lowercase().contains(q) ||
-                    it.jenis.lowercase().contains(q) ||
-                    it.status.lowercase().contains(q)
+            (it.nama ?: "").lowercase().contains(q) ||
+                    (it.jenis ?: "").lowercase().contains(q) ||
+                    (it.status ?: "").lowercase().contains(q)
         }
     }
 
